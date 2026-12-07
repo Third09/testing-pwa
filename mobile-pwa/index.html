@@ -117,58 +117,17 @@
         </div>
       </section>
 
-      <!-- TAB 2: ROSTER -->
+      <!-- TAB 2: ROSTER (Synced from Desktop App) -->
       <section id="tab-roster" class="tab-panel">
         <div class="section-head">
           <h2>Enrolled Roster</h2>
-          <div class="btn-row">
-            <button id="sync-roster-btn" class="btn secondary small" type="button">↻ Sync</button>
-            <button id="open-enroll-btn" class="btn primary small" type="button">+ Enroll</button>
-          </div>
-        </div>
-
-        <!-- Enroll Form Card -->
-        <div id="enroll-card" class="card hidden">
-          <div class="card-title-row">
-            <h3>Enroll New Person</h3>
-            <button id="close-enroll-btn" class="text-btn" type="button">Cancel</button>
-          </div>
-
-          <div class="field-row">
-            <label for="enroll-name">Full Name *</label>
-            <input id="enroll-name" type="text" placeholder="e.g., Alex Rivera" maxlength="60" />
-          </div>
-
-          <div class="field-row">
-            <label for="enroll-role">Role / ID (optional)</label>
-            <input id="enroll-role" type="text" placeholder="e.g., Engineering • #104" maxlength="50" />
-          </div>
-
-          <div class="enroll-photo-box">
-            <div class="enroll-preview-wrap">
-              <video id="enroll-video" class="hidden" playsinline autoplay muted></video>
-              <img id="enroll-preview" class="hidden" alt="Reference preview" />
-              <div id="enroll-placeholder" class="enroll-placeholder">
-                <span>No reference photo yet</span>
-              </div>
-            </div>
-            <div class="btn-row">
-              <button id="enroll-cam-btn" class="btn secondary small" type="button">Use Camera</button>
-              <button id="enroll-snap-btn" class="btn primary small hidden" type="button">Snap Photo</button>
-              <label class="btn secondary small">
-                Upload Photo
-                <input id="enroll-file-input" type="file" accept="image/*" hidden />
-              </label>
-            </div>
-          </div>
-
-          <button id="save-person-btn" class="btn primary full" type="button">Save to Roster</button>
+          <button id="sync-roster-btn" class="btn secondary small" type="button">↻ Sync</button>
         </div>
 
         <div id="roster-list" class="stack-list"></div>
         <div id="roster-empty" class="empty-state hidden">
-          <p>No one enrolled yet.</p>
-          <p class="muted">Tap <strong>+ Enroll</strong> to add a person with a reference photo.</p>
+          <p>No enrolled people synced yet.</p>
+          <p class="muted">Enroll people with their ID pictures in the <strong>Desktop App</strong>, then tap <strong>↻ Sync</strong>.</p>
         </div>
       </section>
 

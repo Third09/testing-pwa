@@ -2,8 +2,6 @@ import {
   getSettings,
   saveSettings,
   getAllRoster,
-  savePerson,
-  deletePerson,
   replaceRosterFromDesktop,
   getAllLogs,
   addLog,
@@ -13,10 +11,9 @@ import {
   exportLogsAsJSON
 } from './db.js';
 import { CameraController, fileToDataUrl } from './camera.js';
-import { extractDescriptor, verifyAttendance, testGeminiConnection } from './vision.js';
+import { verifyAttendance, testGeminiConnection } from './vision.js';
 
 const checkinCam = new CameraController();
-const enrollCam = new CameraController();
 
 let state = {
   activeTab: 'tab-checkin',
@@ -26,7 +23,6 @@ let state = {
   settings: getSettings(),
   pendingResult: null,
   pendingSnapshot: null,
-  enrollPhotoDataUrl: null,
   modalLogId: null,
   deferredInstallPrompt: null
 };
@@ -201,7 +197,6 @@ function bindNavigation() {
         }
       } else {
         checkinCam.stop();
-        enrollCam.stop();
       }
     });
   });
@@ -388,102 +383,6 @@ function renderPersonSelect() {
 
 function bindRosterEvents() {
   $('sync-roster-btn').addEventListener('click', () => syncWithDesktop(false));
-  $('open-enroll-btn').addEventListener('click', () => {
-    $('enroll-card').classList.remove('hidden');
-  });
-
-  $('close-enroll-btn').addEventListener('click', closeEnrollForm);
-
-  $('enroll-cam-btn').addEventListener('click', async () => {
-    $('enroll-placeholder').classList.add('hidden');
-    $('enroll-preview').classList.add('hidden');
-    $('enroll-video').classList.remove('hidden');
-    const res = await enrollCam.start($('enroll-video'), 'user');
-    if (!res.ok) {
-      showToast(res.error);
-      $('enroll-video').classList.add('hidden');
-      $('enroll-placeholder').classList.remove('hidden');
-      return;
-    }
-    $('enroll-snap-btn').classList.remove('hidden');
-  });
-
-  $('enroll-snap-btn').addEventListener('click', () => {
-    const frame = enrollCam.captureFrame($('enroll-video'));
-    state.enrollPhotoDataUrl = frame.dataUrl;
-    enrollCam.stop();
-    $('enroll-video').classList.add('hidden');
-    $('enroll-snap-btn').classList.add('hidden');
-    $('enroll-preview').src = frame.dataUrl;
-    $('enroll-preview').classList.remove('hidden');
-  });
-
-  $('enroll-file-input').addEventListener('change', async (e) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    try {
-      const dataUrl = await fileToDataUrl(file);
-      state.enrollPhotoDataUrl = dataUrl;
-      enrollCam.stop();
-      $('enroll-video').classList.add('hidden');
-      $('enroll-snap-btn').classList.add('hidden');
-      $('enroll-placeholder').classList.add('hidden');
-      $('enroll-preview').src = dataUrl;
-      $('enroll-preview').classList.remove('hidden');
-    } catch (err) {
-      showToast(err.message);
-    } finally {
-      e.target.value = '';
-    }
-  });
-
-  $('save-person-btn').addEventListener('click', async () => {
-    const name = $('enroll-name').value.trim();
-    const role = $('enroll-role').value.trim();
-    if (!name) {
-      showToast('Please enter a name.');
-      return;
-    }
-    if (!state.enrollPhotoDataUrl) {
-      showToast('Please capture or upload a reference photo.');
-      return;
-    }
-
-    const btn = $('save-person-btn');
-    btn.disabled = true;
-    btn.textContent = 'Processing...';
-    try {
-      const descriptor = await extractDescriptor(state.enrollPhotoDataUrl);
-      await savePerson({
-        id: crypto.randomUUID ? crypto.randomUUID() : `person-${Date.now()}`,
-        name,
-        role,
-        referencePhoto: state.enrollPhotoDataUrl,
-        descriptor,
-        createdAt: Date.now()
-      });
-      await refreshData();
-      closeEnrollForm();
-      showToast(`${name} enrolled!`);
-    } catch (err) {
-      showToast(err.message || 'Failed to enroll.');
-    } finally {
-      btn.disabled = false;
-      btn.textContent = 'Save to Roster';
-    }
-  });
-}
-
-function closeEnrollForm() {
-  enrollCam.stop();
-  state.enrollPhotoDataUrl = null;
-  $('enroll-name').value = '';
-  $('enroll-role').value = '';
-  $('enroll-video').classList.add('hidden');
-  $('enroll-snap-btn').classList.add('hidden');
-  $('enroll-preview').classList.add('hidden');
-  $('enroll-placeholder').classList.remove('hidden');
-  $('enroll-card').classList.add('hidden');
 }
 
 function renderRosterList() {
@@ -504,15 +403,9 @@ function renderRosterList() {
       <img class="avatar" src="${person.referencePhoto}" alt="${escapeHtml(person.name)}" />
       <div class="item-body">
         <div class="item-title">${escapeHtml(person.name)}</div>
-        <div class="item-sub">${escapeHtml(person.role || 'Enrolled member')}</div>
+        <div class="item-sub">${escapeHtml(person.role || 'Synced from Desktop')}</div>
       </div>
-      <button class="btn danger small" type="button">Remove</button>
     `;
-    item.querySelector('button').addEventListener('click', async () => {
-      await deletePerson(person.id);
-      await refreshData();
-      showToast(`Removed ${person.name}`);
-    });
     list.appendChild(item);
   }
 }
