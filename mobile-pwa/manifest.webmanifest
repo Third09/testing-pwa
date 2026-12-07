@@ -1,0 +1,19 @@
+{
+  "name": "AttendAI — Mobile Attendance & Face Check-In",
+  "short_name": "AttendAI",
+  "description": "Mobile-first attendance logging PWA with camera confirmation and hybrid on-device + Gemini AI comparison.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0b1120",
+  "theme_color": "#0f172a",
+  "icons": [
+    {
+      "src": "./icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

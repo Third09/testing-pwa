@@ -1,0 +1,13 @@
+# .NET / Visual Studio build outputs
+desktop-winforms/bin/
+desktop-winforms/obj/
+.vs/
+*.user
+*.suo
+
+# Local runtime roster & attendance data
+data/
+
+# OS files
+.DS_Store
+Thumbs.db

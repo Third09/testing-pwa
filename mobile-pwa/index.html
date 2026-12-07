@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="AttendAI" />
+  <title>AttendAI — Mobile Attendance PWA</title>
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" type="image/svg+xml" href="./icons/icon.svg" />
+  <link rel="apple-touch-icon" href="./icons/icon.svg" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="top-bar">
+      <div class="brand">
+        <div class="brand-dot"></div>
+        <div>
+          <h1>AttendAI</h1>
+          <span class="subtitle" id="header-mode-label">Hybrid AI Mode</span>
+        </div>
+      </div>
+      <div class="header-actions">
+        <button id="install-btn" class="pill-btn hidden" type="button">Install</button>
+        <span id="network-pill" class="status-pill online">Online</span>
+      </div>
+    </header>
+
+    <!-- Main Scrollable Content -->
+    <main class="main-content">
+      <!-- TAB 1: CHECK IN -->
+      <section id="tab-checkin" class="tab-panel active">
+        <div class="card compact">
+          <div class="segmented" role="group" aria-label="Attendance action">
+            <button type="button" class="seg-btn active" data-action="in">Check In</button>
+            <button type="button" class="seg-btn" data-action="out">Check Out</button>
+          </div>
+
+          <div class="field-row">
+            <label for="checkin-person">Person</label>
+            <select id="checkin-person">
+              <option value="__auto__">✨ Auto-Identify (Scan Roster)</option>
+            </select>
+          </div>
+
+          <div class="field-row">
+            <label for="checkin-note">Note (optional)</label>
+            <input id="checkin-note" type="text" placeholder="e.g., Main entrance, Shift A..." maxlength="80" />
+          </div>
+        </div>
+
+        <!-- Camera Viewfinder -->
+        <div class="camera-card" id="camera-card">
+          <div class="viewfinder-wrap">
+            <video id="checkin-video" playsinline autoplay muted></video>
+            <img id="checkin-preview-img" class="hidden" alt="Captured check-in frame" />
+            <div class="face-guide" id="face-guide">
+              <div class="oval-guide"></div>
+              <span class="guide-hint">Align face inside frame</span>
+            </div>
+            <div id="camera-error" class="camera-error hidden">
+              <p id="camera-error-text"></p>
+              <button id="retry-camera-btn" class="btn secondary" type="button">Retry Camera</button>
+            </div>
+          </div>
+
+          <div class="camera-controls">
+            <button id="switch-cam-btn" class="icon-circle-btn" type="button" title="Switch camera" aria-label="Switch camera">
+              🔄
+            </button>
+            <button id="capture-verify-btn" class="shutter-btn" type="button">
+              <span class="shutter-inner"></span>
+              <span class="shutter-label">Capture & Verify</span>
+            </button>
+            <label class="icon-circle-btn upload-trigger" title="Upload photo instead" aria-label="Upload photo">
+              🖼️
+              <input id="checkin-file-input" type="file" accept="image/*" capture="user" hidden />
+            </label>
+          </div>
+        </div>
+
+        <!-- Verification Result Card -->
+        <div id="verify-result-card" class="card result-card hidden">
+          <div class="result-header">
+            <div>
+              <span id="result-badge" class="badge pass">VERIFIED</span>
+              <h2 id="result-person-name">Person Name</h2>
+              <p id="result-meta" class="muted"></p>
+            </div>
+            <div class="score-ring" id="result-score-ring">
+              <span id="result-score-text">0%</span>
+            </div>
+          </div>
+
+          <div class="compare-strip">
+            <div class="compare-thumb">
+              <img id="result-ref-img" alt="Reference" />
+              <span>Reference</span>
+            </div>
+            <div class="compare-arrow">⇄</div>
+            <div class="compare-thumb">
+              <img id="result-live-img" alt="Live Capture" />
+              <span>Live Capture</span>
+            </div>
+          </div>
+
+          <p id="result-reasoning" class="reasoning-text"></p>
+
+          <div class="btn-row">
+            <button id="retake-btn" class="btn secondary" type="button">Retake</button>
+            <button id="save-log-btn" class="btn primary" type="button">Confirm & Log</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: ROSTER -->
+      <section id="tab-roster" class="tab-panel">
+        <div class="section-head">
+          <h2>Enrolled Roster</h2>
+          <div class="btn-row">
+            <button id="sync-roster-btn" class="btn secondary small" type="button">↻ Sync</button>
+            <button id="open-enroll-btn" class="btn primary small" type="button">+ Enroll</button>
+          </div>
+        </div>
+
+        <!-- Enroll Form Card -->
+        <div id="enroll-card" class="card hidden">
+          <div class="card-title-row">
+            <h3>Enroll New Person</h3>
+            <button id="close-enroll-btn" class="text-btn" type="button">Cancel</button>
+          </div>
+
+          <div class="field-row">
+            <label for="enroll-name">Full Name *</label>
+            <input id="enroll-name" type="text" placeholder="e.g., Alex Rivera" maxlength="60" />
+          </div>
+
+          <div class="field-row">
+            <label for="enroll-role">Role / ID (optional)</label>
+            <input id="enroll-role" type="text" placeholder="e.g., Engineering • #104" maxlength="50" />
+          </div>
+
+          <div class="enroll-photo-box">
+            <div class="enroll-preview-wrap">
+              <video id="enroll-video" class="hidden" playsinline autoplay muted></video>
+              <img id="enroll-preview" class="hidden" alt="Reference preview" />
+              <div id="enroll-placeholder" class="enroll-placeholder">
+                <span>No reference photo yet</span>
+              </div>
+            </div>
+            <div class="btn-row">
+              <button id="enroll-cam-btn" class="btn secondary small" type="button">Use Camera</button>
+              <button id="enroll-snap-btn" class="btn primary small hidden" type="button">Snap Photo</button>
+              <label class="btn secondary small">
+                Upload Photo
+                <input id="enroll-file-input" type="file" accept="image/*" hidden />
+              </label>
+            </div>
+          </div>
+
+          <button id="save-person-btn" class="btn primary full" type="button">Save to Roster</button>
+        </div>
+
+        <div id="roster-list" class="stack-list"></div>
+        <div id="roster-empty" class="empty-state hidden">
+          <p>No one enrolled yet.</p>
+          <p class="muted">Tap <strong>+ Enroll</strong> to add a person with a reference photo.</p>
+        </div>
+      </section>
+
+      <!-- TAB 3: LOGS -->
+      <section id="tab-logs" class="tab-panel">
+        <div class="stats-grid">
+          <div class="stat-box">
+            <span class="stat-val" id="stat-today">0</span>
+            <span class="stat-lbl">Today</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-val" id="stat-verified">0%</span>
+            <span class="stat-lbl">Verified</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-val" id="stat-total">0</span>
+            <span class="stat-lbl">Total Logs</span>
+          </div>
+        </div>
+
+        <div class="card compact">
+          <div class="filter-row">
+            <input id="logs-search" type="search" placeholder="Search name or note..." />
+            <select id="logs-filter">
+              <option value="all">All</option>
+              <option value="verified">Verified</option>
+              <option value="review">Needs Review</option>
+            </select>
+          </div>
+          <div class="btn-row export-row">
+            <button id="export-csv-btn" class="btn secondary small" type="button">Export CSV</button>
+            <button id="export-json-btn" class="btn secondary small" type="button">Export JSON</button>
+            <button id="clear-logs-btn" class="btn danger small" type="button">Clear</button>
+          </div>
+        </div>
+
+        <div id="logs-list" class="stack-list"></div>
+        <div id="logs-empty" class="empty-state hidden">
+          <p>No attendance logs yet.</p>
+          <p class="muted">Check in someone from the first tab to see logs here.</p>
+        </div>
+      </section>
+
+      <!-- TAB 4: SETTINGS -->
+      <section id="tab-settings" class="tab-panel">
+        <div class="card">
+          <h3>Desktop App Sync</h3>
+          <div class="field-row">
+            <label for="setting-desktop-url">Desktop Server URL</label>
+            <input id="setting-desktop-url" type="text" placeholder="http://192.168.1.10:3000" />
+            <p class="hint">Initial names &amp; ID pictures added on your Desktop Console are pulled from here, and mobile check-ins sync back automatically.</p>
+          </div>
+
+          <label class="switch-row">
+            <span>Auto-sync roster &amp; logs with Desktop</span>
+            <input id="setting-autosync" type="checkbox" checked />
+          </label>
+
+          <button id="sync-now-btn" class="btn primary full" type="button">Sync Roster &amp; Logs Now</button>
+        </div>
+
+        <div class="card">
+          <h3>AI Verification Engine</h3>
+          <div class="field-row">
+            <label for="setting-aimode">Comparison Mode</label>
+            <select id="setting-aimode">
+              <option value="hybrid">Hybrid (Gemini Vision + On-Device Fallback)</option>
+              <option value="on-device">On-Device Only (100% Offline, No Key)</option>
+              <option value="gemini">Gemini Vision AI Only (Cloud)</option>
+            </select>
+          </div>
+
+          <div class="field-row">
+            <label for="setting-apikey">Gemini API Key (stored locally)</label>
+            <div class="input-with-btn">
+              <input id="setting-apikey" type="password" placeholder="AIza..." autocomplete="off" />
+              <button id="toggle-key-btn" class="btn secondary small" type="button">Show</button>
+            </div>
+            <p class="hint">Uses <code>gemini-4-hydrogen</code> via Interactions API. Leave blank for offline on-device mode.</p>
+          </div>
+
+          <button id="test-gemini-btn" class="btn secondary full" type="button">Test Gemini Connection</button>
+        </div>
+
+        <div class="card">
+          <h3>Matching & Quality</h3>
+          <div class="field-row">
+            <div class="range-head">
+              <label for="setting-threshold">Match Threshold</label>
+              <strong id="threshold-val">65%</strong>
+            </div>
+            <input id="setting-threshold" type="range" min="40" max="95" step="1" value="65" />
+          </div>
+
+          <label class="switch-row">
+            <span>Auto-log immediately on verified match</span>
+            <input id="setting-autolog" type="checkbox" />
+          </label>
+
+          <label class="switch-row">
+            <span>Require lighting & sharpness quality check</span>
+            <input id="setting-liveness" type="checkbox" checked />
+          </label>
+        </div>
+
+        <div class="card">
+          <h3>About AttendAI PWA</h3>
+          <p class="muted">
+            All roster photos, face descriptors, and attendance logs stay on your device in IndexedDB.
+            Only live & reference frames are sent to Google Gemini when cloud AI comparison is active.
+          </p>
+        </div>
+      </section>
+    </main>
+
+    <!-- Bottom Navigation -->
+    <nav class="bottom-nav" aria-label="Main navigation">
+      <button class="nav-btn active" data-tab="tab-checkin" type="button">
+        <span class="nav-icon">📷</span>
+        <span class="nav-label">Check In</span>
+      </button>
+      <button class="nav-btn" data-tab="tab-roster" type="button">
+        <span class="nav-icon">👥</span>
+        <span class="nav-label">Roster</span>
+      </button>
+      <button class="nav-btn" data-tab="tab-logs" type="button">
+        <span class="nav-icon">📋</span>
+        <span class="nav-label">Logs</span>
+      </button>
+      <button class="nav-btn" data-tab="tab-settings" type="button">
+        <span class="nav-icon">⚙️</span>
+        <span class="nav-label">Settings</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Log Detail Modal -->
+  <div id="log-modal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-backdrop" id="modal-backdrop"></div>
+    <div class="modal-sheet">
+      <div class="card-title-row">
+        <h3 id="modal-title">Log Detail</h3>
+        <button id="modal-close-btn" class="text-btn" type="button">Close</button>
+      </div>
+      <img id="modal-img" class="modal-photo" alt="Attendance snapshot" />
+      <div id="modal-details" class="modal-details"></div>
+      <button id="modal-delete-btn" class="btn danger full" type="button">Delete This Log</button>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="toast hidden" role="status"></div>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0f172a"/>
+      <stop offset="100%" stop-color="#1e293b"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#38bdf8"/>
+      <stop offset="100%" stop-color="#6366f1"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <!-- Viewfinder corners -->
+  <path d="M128 176V128h48M384 176V128h-48M128 336v48h48M384 336v48h-48"
+        fill="none" stroke="url(#accent)" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Face silhouette -->
+  <circle cx="256" cy="220" r="52" fill="none" stroke="#f8fafc" stroke-width="20"/>
+  <path d="M172 344c12-44 44-68 84-68s72 24 84 68"
+        fill="none" stroke="#f8fafc" stroke-width="20" stroke-linecap="round"/>
+  <!-- Check badge -->
+  <circle cx="364" cy="364" r="56" fill="#10b981"/>
+  <path d="M338 364l18 18 36-38" fill="none" stroke="#ffffff" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>
